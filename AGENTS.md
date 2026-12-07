@@ -123,6 +123,21 @@ The `ASSETS` array in `sw.js` must list every file the app needs offline.
 ### Adding/editing games
 Edit `games.js` only. Follow the format above. The engine picks up changes on reload.
 
+### Deck design: what makes a good deck
+These are the questions to ask of any new deck, or any card added to one (Michael, 2026-12-07). They aim at decks that play well, not at a house style: length, wording, card count and topic are up to the author.
+
+The model: **a deck is one set of directions (`how`), and every card is "grab it and do it."** Whoever holds the phone reads the directions once, then can play any card that comes up without skipping and without more explaining.
+
+1. **Could you play a random card having read only the `how`?** If a card needs its own rules to make sense, it's a different game: give it its own deck. The exception is a deck whose directions are "pick a game", like Hand Games or Tag!. That's fine when every card explains itself in full.
+2. **Is each card one thing to do now?** A card that stays in force all game ("on bridges, feet up") is a rule, and rules go in `how`. A deck whose cards all apply at once is really a page of directions: make each card one thing to do, or say in `how` how a drawn card works ("flip a card; that's what we watch for next").
+3. **Does shuffling break it?** If the cards build on each other (awards, a check-in, a day built hour by hour), set `ordered: true`.
+4. **Would anyone have to skip a card?** A card that needs different conditions (standing, three players, a playground) carries its own `tags`/`who`/`energy`, so the filters deal around it. Don't leave it to the reader to skip.
+5. **Does the helper line (`p`) help play *this* card under *this* deck's rules?** It's for a line to say, an example or a hint. It doesn't add new rules. A helper line that changes how the game works means the card belongs in another deck.
+6. **Adding cards to an existing deck: same game, same card shape?** Fold a card in only when the deck's `how` already covers it. Otherwise it's its own deck, even if the topic overlaps (2026-12-07: fill-in-the-blank stories didn't belong in Story Starters, and clap patterns didn't belong in Copycat).
+7. **Does every card earn its place?** Cards should differ in a way that matters when you play them, not only in wording. A small deck that plays well beats a big one with near-duplicates.
+
+The card art rule below is the one hard rule.
+
 ### Card art rule: the picture must depict the card's words
 Every card's emoji (`e`, `a[0]`/`b[0]`) or OpenMoji `art` must show what the card actually says. Kids who can't read act from the picture alone.
 - **No category badges.** A paw print on "Ostrich" or a medal on "Synchronized swimming" is wrong. If no icon fits, rename the card so one does (e.g. "Stomp like a GIANT" 🦣 became "Stomp like a MAMMOTH"). On text-led decks like Word Charades, you can instead omit the picture: a card with neither `art` nor `e` renders words only.
@@ -138,7 +153,7 @@ Share it publicly unless there's a reason to keep it private (Michael, 2026-12-0
 Kirstie asks for games in the brain (brain-mcp), in the project folder `projects/wait-games-requests/`. Her working note is `requests.md`. Work in small steps; pushing early is fine, because the set gets revised as she reviews it.
 1. **Read** the folder's notes and pick out the open items: ticked games she hasn't seen built yet, changed tags, and anything she added in her own words.
 2. **Dedup against the pool first.** The pool is the public `games.js` *and* the private repo's `games.js` (`michaelansel/while-we-wait-private`). Search both for the game's idea, not only its name. Fortunately/Unfortunately, for example, is a card in the private `road-trip` deck *and* in public Story Builders. When something already exists, extend that deck or point to it instead of adding a copy. Family-specific content (names, places) goes private; see "Public or private".
-3. **Build** it in the right repo, with tags per "Tags and filters" and art per the card art rule.
+3. **Build** it in the right repo, checked against "Deck design", with tags per "Tags and filters" and art per the card art rule.
 4. **Check off** each item in her note with the commit hash (e.g. `@side-done 2026-11-17: built in f139622`) and add a dated line under its **Changes** heading. Edit only what you built; she owns the rest of the note.
 5. Deploy only with Michael's go (see Deploying).
 
