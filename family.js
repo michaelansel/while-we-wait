@@ -49,10 +49,14 @@
       extras = both[1];
     } catch (e) { return null; }
     if (!Array.isArray(games) || !games.length) return null;
+    // A deck that is now public wins over a private copy with the same id
+    // (decks move private -> public); the private one is dropped, not fatal.
+    games = games.filter(g => !(g && PUBLIC_IDS.has(g.id)));
+    if (!games.length) return null;
     const seen = new Set();
     for (const g of games) {
       if (!g || typeof g.id !== 'string' || !g.id) return null;
-      if (PUBLIC_IDS.has(g.id) || seen.has(g.id)) return null;
+      if (seen.has(g.id)) return null;
       if (!Array.isArray(g.cards) || !g.cards.length) return null;
       seen.add(g.id);
     }
@@ -126,7 +130,9 @@
     const ex = games.extras || {};
     for (const id of Object.keys(ex)) {
       const g = GAMES.find(x => x.id === id);
-      if (g) g.cards.push(...ex[id]);
+      if (!g) continue;
+      const have = new Set(g.cards.map(c => c.k)); // skip cards already public
+      g.cards.push(...ex[id].filter(c => !have.has(c.k)));
     }
     merged = true;
   }

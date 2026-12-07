@@ -128,10 +128,13 @@ Every card's emoji (`e`, `a[0]`/`b[0]`) or OpenMoji `art` must show what the car
 - **Check by eye before committing.** Serve the repo root (`python3 -m http.server 8777`) and open `http://localhost:8777/tools/contact-sheet.html?game=<id>` to see each picture next to its words. Look at every card you added or changed.
 - Testing gotcha: a reused browser profile serves the *previous* build from the service worker (you'll see the "New version available" toast). Use a fresh profile or private window.
 
+### Public or private
+Public unless there's a reason to keep it private (Michael, 2026-12-07). Reasons: family names or places, couple/intimacy decks, purchased content. Kirstie's name-free road-trip games are public; the ones naming family, and her grown-up decks, are private.
+
 ### Incremental update from Kirstie's requests
 Kirstie asks for games in the brain (brain-mcp), in the project folder `projects/wait-games-requests/`. Her working note is `requests.md`. Work in small steps; pushing early is fine, because the set gets revised as she reviews it.
 1. **Read** the folder's notes and pick out the open items: ticked games she hasn't seen built yet, changed tags, and anything she added in her own words.
-2. **Dedup against the pool first.** The pool is the public `games.js` *and* the private repo's `games.js` (`michaelansel/while-we-wait-private`). Search both for the game's idea, not only its name. Fortunately/Unfortunately, for example, is a card in the private `road-trip` deck *and* in public Story Builders. When something already exists, extend that deck or point to it instead of adding a copy. Family-specific content (names, our own games) goes private.
+2. **Dedup against the pool first.** The pool is the public `games.js` *and* the private repo's `games.js` (`michaelansel/while-we-wait-private`). Search both for the game's idea, not only its name. Fortunately/Unfortunately, for example, is a card in the private `road-trip` deck *and* in public Story Builders. When something already exists, extend that deck or point to it instead of adding a copy. Family-specific content (names, places) goes private; see "Public or private".
 3. **Build** it in the right repo, with tags per "Tags and filters" and art per the card art rule.
 4. **Check off** each item in her note with the commit hash (e.g. `@side-done 2026-11-17: built in f139622`) and add a dated line under its **Changes** heading. Edit only what you built; she owns the rest of the note.
 5. Deploy only with Michael's go (see Deploying).
@@ -197,8 +200,9 @@ touches this repo's git history, even behind a password. Design writeup:
     resume rather than reload), and from the "Check for updates" button.
     15 s timeout. Results: `none | same | changed | merged | stale-pass | error`.
     - New content is validated before it's saved: must eval to a non-empty
-      array of games, each with a string `id` that doesn't collide with a
-      public game and a non-empty `cards`. HTML responses (captive portals)
+      array of games, each with a unique string `id` and a non-empty `cards`.
+      A private deck whose `id` is now a public deck is dropped (public
+      wins), so a deck can move private → public without breaking anything. HTML responses (captive portals)
       are rejected. A bad deploy never replaces a good copy.
     - Changed content is saved and the normal update toast shows; it's used
       on the next reload (never hot-swapped mid-game).
