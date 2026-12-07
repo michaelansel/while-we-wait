@@ -99,7 +99,7 @@ A tab row above the chips: **⭐ Top 10** (default on every launch) · **Road tr
 
 **Stale-while-revalidate with update toast:**
 1. Always serves from cache instantly (works offline)
-2. Fetches fresh copies in background when online
+2. Revalidates in the background when online, **conditionally** (2026-12-07): `revalidate()` sends the cached copy's own `ETag` / `Last-Modified` as `If-None-Match` / `If-Modified-Since`, so an unchanged file is a 304 with no body. Navigations (index.html) do the same, network-first. A server that ignores the headers answers 200 and things work as before, just with full downloads.
 3. If content changed, sends `content-updated` message to the page
 4. Page shows a toast: "✨ New version available!" with Refresh/Dismiss
 5. Cache version string in `sw.js` (`CACHE = 'wait-vN'`) should be bumped when changing the SW itself or the asset list
@@ -201,6 +201,8 @@ touches this repo's git history, even behind a password. Design writeup:
     the app comes back to the foreground after 30+ min (iOS home-screen apps
     resume rather than reload), and from the "Check for updates" button.
     15 s timeout. Results: `none | same | changed | merged | stale-pass | error`.
+    The saved copy keeps the server's validators (`v: {etag, mod}`) and the
+    background refresh sends them, so an unchanged family file is a 304.
     - New content is validated before it's saved: must eval to a non-empty
       array of games, each with a unique string `id` and a non-empty `cards`.
       A private deck whose `id` is now a public deck is dropped (public

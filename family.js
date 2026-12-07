@@ -84,23 +84,31 @@
     } catch (e) { return null; }
   }
 
-  // → {status:'ok', text, games} | {status:'unauth'} | {status:'error'}
-  async function fetchPrivate(pass) {
+  // → {status:'ok', text, games, v} | {status:'same'} | {status:'unauth'} | {status:'error'}
+  // `v` = the server's validators {etag, mod}. Pass the saved copy's `v` to
+  // ask "changed since?": an unchanged file is a 304 with no body ('same')
+  // instead of a full download. A server that ignores it answers 200.
+  async function fetchPrivate(pass, v) {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_MS) : null;
     try {
+      const headers = { Authorization: 'Basic ' + btoa(USER + ':' + pass) };
+      if (v && v.etag) headers['If-None-Match'] = v.etag;
+      if (v && v.mod) headers['If-Modified-Since'] = v.mod;
       const res = await fetch(ENDPOINT, {
-        headers: { Authorization: 'Basic ' + btoa(USER + ':' + pass) },
+        headers,
         cache: 'no-store',
         signal: ctl ? ctl.signal : undefined,
       });
+      if (res.status === 304 && v) return { status: 'same' };
       if (res.status === 401) return { status: 'unauth' };
       if (!res.ok) return { status: 'error' };
       const ct = res.headers.get('content-type') || '';
       if (/text\/html/i.test(ct)) return { status: 'error' }; // captive portal etc.
       const text = await res.text();
       const games = validate(text);
-      return games ? { status: 'ok', text, games } : { status: 'error' };
+      const nv = { etag: res.headers.get('etag'), mod: res.headers.get('last-modified') };
+      return games ? { status: 'ok', text, games, v: nv } : { status: 'error' };
     } catch (e) {
       return { status: 'error' }; // offline / timeout / unreachable
     } finally {
@@ -116,12 +124,17 @@
 
   // Save a new copy, but only if the passphrase used is still the saved one
   // (another tab may have locked meanwhile). → true if written.
-  function saveCopy(text, pass) {
+  function saveCopy(text, pass, v) {
     if (ls.get(PASS_KEY) !== pass) return false;
     const savedAt = Date.now();
-    if (!ls.set(GAMES_KEY, JSON.stringify({ text, savedAt }))) return false;
+    if (!ls.set(GAMES_KEY, JSON.stringify({ text, savedAt, v: v || null }))) return false;
     fs.savedAt = savedAt;
     return true;
+  }
+  // Same text as the saved copy: refresh only its validators (keeps savedAt).
+  function saveValidators(saved, v) {
+    if (!v || JSON.stringify(saved.v || null) === JSON.stringify(v)) return;
+    ls.set(GAMES_KEY, JSON.stringify({ ...saved, v }));
   }
 
   function mergeOnce(games) {
@@ -165,20 +178,22 @@
     inflight = (async () => {
       const pass = ls.get(PASS_KEY);
       if (!pass) return 'none';
-      const r = await fetchPrivate(pass);
+      const saved = loadSaved();
+      // Conditional only when the decks on screen ARE the saved copy.
+      const r = await fetchPrivate(pass, merged && saved ? saved.v : null);
+      if (r.status === 'same') { markChecked(); return 'same'; }
       if (r.status === 'unauth') { fs.stalePass = true; return 'stale-pass'; }
       if (r.status !== 'ok') return 'error';
-      const saved = loadSaved();
-      if (saved && saved.text === r.text && merged) { markChecked(); return 'same'; }
+      if (saved && saved.text === r.text && merged) { saveValidators(saved, r.v); markChecked(); return 'same'; }
       if (!merged) {
         // No usable saved copy at boot (first run after this update, or it
         // was discarded): merge now so the decks show this session.
         mergeOnce(r.games);
-        saveCopy(r.text, pass);
+        saveCopy(r.text, pass, r.v);
         markChecked();
         return 'merged';
       }
-      if (!saveCopy(r.text, pass)) return 'error';
+      if (!saveCopy(r.text, pass, r.v)) return 'error';
       markChecked();
       return 'changed';
     })().finally(() => { inflight = null; });
@@ -213,7 +228,7 @@
     ls.set(PASS_KEY, pass);
     const saved = loadSaved();
     const changed = merged && !(saved && saved.text === r.text);
-    const wrote = (saved && saved.text === r.text) || saveCopy(r.text, pass);
+    const wrote = (saved && saved.text === r.text) || saveCopy(r.text, pass, r.v);
     mergeOnce(r.games);
     markChecked();
     requestPersist();
