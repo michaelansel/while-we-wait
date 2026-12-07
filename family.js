@@ -40,10 +40,13 @@
   // Text → games array, or null if it isn't a sane PRIVATE_GAMES.
   function validate(text) {
     if (typeof text !== 'string' || !text) return null;
-    let games;
+    let games, extras;
     try {
-      const extract = new Function(text + '\n;return (typeof PRIVATE_GAMES!=="undefined")?PRIVATE_GAMES:null;');
-      games = extract();
+      const extract = new Function(text + '\n;return [(typeof PRIVATE_GAMES!=="undefined")?PRIVATE_GAMES:null,' +
+        '(typeof PRIVATE_EXTRA_CARDS!=="undefined")?PRIVATE_EXTRA_CARDS:null];');
+      const both = extract();
+      games = both[0];
+      extras = both[1];
     } catch (e) { return null; }
     if (!Array.isArray(games) || !games.length) return null;
     const seen = new Set();
@@ -53,6 +56,18 @@
       if (!Array.isArray(g.cards) || !g.cards.length) return null;
       seen.add(g.id);
     }
+    // Optional extra cards for PUBLIC decks: { publicDeckId: [card, …] }.
+    // Unknown deck ids and non-object cards are dropped, never fatal, so a
+    // stale public games.js can't make a good private file look bad.
+    const ex = {};
+    if (extras && typeof extras === 'object') {
+      for (const id of Object.keys(extras)) {
+        if (!PUBLIC_IDS.has(id) || !Array.isArray(extras[id])) continue;
+        const cs = extras[id].filter(c => c && typeof c === 'object');
+        if (cs.length) ex[id] = cs;
+      }
+    }
+    games.extras = ex;
     return games;
   }
 
@@ -108,6 +123,11 @@
   function mergeOnce(games) {
     if (merged) return;
     GAMES.push(...games);
+    const ex = games.extras || {};
+    for (const id of Object.keys(ex)) {
+      const g = GAMES.find(x => x.id === id);
+      if (g) g.cards.push(...ex[id]);
+    }
     merged = true;
   }
 

@@ -83,7 +83,17 @@ The home screen filters on three facets, in two chip rows: **who** (All / Kids /
 - A deck tile shows when **any** of its cards match; its count reads `n of m` when the filter trims it. Opening the deck deals only the matching cards (`state.idx`). A 🪑 badge means every card works seated.
 - Facet values in use today: `who` = `kids`, `grownups`; `tags` = `seated-friendly`. New facets need a chip row in `renderHome()` and a test in `cardMatches()`.
 
+- **`gated: true`** on a deck hides it unless the Grown-ups chip is on (never under All). Used on Kirstie's grown-up road-trip decks (2026-12-07).
+
 Home screen card counts update automatically from the data.
+
+### Collections, Top 10 and play counts
+
+A tab row above the chips: **⭐ Top 10** (default on every launch) · **Road trip** · **Improv** · **All games**. Tabs combine with the chips.
+
+- **Top 10** = this phone's most-played decks. A play counts once per open, when you go past the first card, in `localStorage` `wwPlays` (`{deckId: n}`; per phone, works offline, not shared). Decks with no plays fill the gap in `TOP10_SEED` order (Kirstie's starting list: the 10 biggest decks, public + family, counted 2026-12-07), then by card count. Tiles show `▶n` once played.
+- **Road trip** = ids starting `rt-`, the purchased `road-trip` deck, and any deck holding a card whose `from` starts with `rt-` (folded road-trip cards).
+- **Improv** = `IMPROV_IDS` in `index.html`.
 
 ### Service Worker Strategy
 
@@ -172,6 +182,7 @@ touches this repo's git history, even behind a password. Design writeup:
   (`/home/exedev/httpd.conf`, wired into `fileserver.service` via `-c`). No
   new server process, no OAuth, no session store. One shared passphrase for
   the whole family (not per-person).
+- The private file may also define `const PRIVATE_EXTRA_CARDS = { publicDeckId: [card, …] }`: extra cards for *public* decks, appended by `family.js` when unlocked (and from the offline copy). This is how private cards fold into a public deck without publishing them. Unknown deck ids are dropped, not fatal; an older cached `family.js` simply ignores the const.
 - Client-side, `family.js` (loaded after `games.js`, before the engine):
   - **Keeps an offline copy.** The last good `PRIVATE_GAMES` source text is
     saved in `localStorage` (`wwFamilyGames` = `{text, savedAt}`, next to the

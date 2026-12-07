@@ -67,6 +67,9 @@
   .home-head p{color:var(--ink-soft);font-size:15px;font-weight:600;margin-top:4px}
   .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 0}
   .chips + .chips{margin-top:8px}
+  .chips.tabs{gap:5px;flex-wrap:nowrap}
+  .chip.tab{padding:10px 12px;font-size:14px;white-space:nowrap}
+  .chip.tab.on{background:#5271FF;border-color:#5271FF}
   .chips-end{height:14px}
   .badge.seated{background:#ECE6F6;color:#5B4A8A}
   .empty{text-align:center;color:var(--ink-soft);font-weight:700;padding:28px 10px}
@@ -243,7 +246,7 @@
 /* ════════════════ ENGINE ════════════════ */
 const app = document.getElementById('app');
 const state = {
-  filter:loadFilter(), gameId:null, idx:[], order:[], pos:0, revealed:false,
+  filter:loadFilter(), tab:'top', gameId:null, idx:[], order:[], pos:0, revealed:false, counted:false,
   seenRules:new Set(), wake:false, wakeLock:null,
   familyUnlocked:!!(window.familyState&&window.familyState.fromCache),
 };
@@ -287,18 +290,58 @@ function cardMatches(g,c){
   return true;
 }
 const matchIdx=g=>g.cards.reduce((a,c,i)=>(cardMatches(g,c)&&a.push(i),a),[]);
+/* A deck with gated:true (the grown-up road-trip decks) only shows when the
+   Grown-ups chip is on, never under All (Kirstie, 2026-12-06). */
+const deckVisible=g=>!g.gated||state.filter.who==='grownups';
+
+/* ── Collections (tabs) ──
+   Top 10 (default) · Road trip · Improv · All. They combine with the chips.
+   Top 10 = this phone's most-played decks; until a deck has plays, the gap is
+   filled from TOP10_SEED (Kirstie's starting list: the 10 biggest decks,
+   public + family, counted 2026-12-07), then by card count. Plays are kept
+   per phone in localStorage (wwPlays = {deckId: n}); a play counts once per
+   open, when you go past the first card. */
+const TOP10_SEED=['plot-twist','you-are','charades-words','sound-like','wyr-more',
+  'charades-pics','datenight','hunt','simon','wyr'];
+const IMPROV_IDS=['storybuild','yesand','expert','mirror','switch','gibberish','sfx',
+  'freezescene','circle','alphabet-story'];
+const TABS=[['top','⭐ Top 10'],['road','Road trip'],['improv','Improv'],['all','All games']];
+let plays={};
+try{const o=JSON.parse(localStorage.getItem('wwPlays')||'{}');if(o&&typeof o==='object')plays=o;}catch(e){}
+const playsOf=id=>Number(plays[id])||0;
+function countPlay(id){
+  plays[id]=playsOf(id)+1;
+  try{localStorage.setItem('wwPlays',JSON.stringify(plays));}catch(e){}
+}
+const isRoadTrip=g=>g.id.startsWith('rt-')||g.id==='road-trip'||
+  g.cards.some(c=>typeof c.from==='string'&&c.from.startsWith('rt-'));
+function inTab(g){
+  if(state.tab==='road') return isRoadTrip(g);
+  if(state.tab==='improv') return IMPROV_IDS.includes(g.id);
+  return true;
+}
+function topTen(list){
+  const seed=id=>{const i=TOP10_SEED.indexOf(id);return i<0?99:i;};
+  return [...list].sort((a,b)=>
+    (playsOf(b.g.id)-playsOf(a.g.id))||(seed(a.g.id)-seed(b.g.id))||(b.g.cards.length-a.g.cards.length)
+  ).slice(0,10);
+}
 function dealOrder(){ return shuffle(state.idx.length).map(i=>state.idx[i]); }
 const deckLen=()=>state.order.length;
 
 /* ── Home ── */
 function renderHome(){
   state.gameId=null;
-  const list = GAMES.map(g=>({g,n:matchIdx(g).length})).filter(x=>x.n>0);
+  let list = GAMES.filter(g=>deckVisible(g)&&inTab(g)).map(g=>({g,n:matchIdx(g).length})).filter(x=>x.n>0);
+  if(state.tab==='top') list=topTen(list);
   const totalCards = GAMES.reduce((n,g)=>n+g.cards.length,0);
   app.innerHTML = `
     <div class="home-head">
       <h1><span class="cards">🎴</span>While We Wait</h1>
       <p>${GAMES.length} pocket games \u00b7 ${totalCards} cards \u00b7 zero screens for them, one for you</p>
+    </div>
+    <div class="chips tabs">
+      ${TABS.map(([v,l])=>`<button class="chip tab ${state.tab===v?'on':''}" data-tab="${v}">${l}</button>`).join('')}
     </div>
     <div class="chips">
       ${chip('who','all','All')}${chip('who','kids','🧒 Kids')}${chip('who','grownups','🥂 Grown-ups')}
@@ -307,7 +350,7 @@ function renderHome(){
       ${chip('seated',true,'🪑 Seated')}${chip('energy','calm','🧘 Calm')}${chip('energy','active','⚡ Active')}
     </div>
     <div class="chips-end"></div>
-    ${list.length?'':`<div class="empty">No games match all of these filters.<br><button class="chip" id="clearf">Clear filters</button></div>`}
+    ${list.length?'':`<div class="empty">No games here match all of these filters.<br><button class="chip" id="clearf">Clear filters</button></div>`}
     <div class="grid">
       ${list.map(({g,n})=>`
         <button class="tile" style="--hue:${g.hue}" data-game="${g.id}">
@@ -316,7 +359,7 @@ function renderHome(){
           <span class="tm">
             <span class="badge ${g.energy}">${g.energy==='calm'?'CALM':'ACTIVE'}</span>
             ${g.cards.every(c=>isSeated(g,c))?'<span class="badge seated" title="Every card works seated">🪑</span>':''}
-            <span class="tcount">${n===g.cards.length?`${n} cards`:`${n} of ${g.cards.length}`}</span>
+            <span class="tcount">${n===g.cards.length?`${n} cards`:`${n} of ${g.cards.length}`}${playsOf(g.id)?` \u00b7 \u25b6${playsOf(g.id)}`:''}</span>
           </span>
         </button>`).join('')}
     </div>
@@ -327,6 +370,7 @@ function renderHome(){
       <button class="wake" id="updatebtn">🔄 Check for updates</button>
       <span class="credit">Works offline \u00b7 no internet needed once loaded</span>
     </div>`;
+  app.querySelectorAll('.chip[data-tab]').forEach(c=>c.onclick=()=>{ state.tab=c.dataset.tab; renderHome(); });
   app.querySelectorAll('.chip[data-k]').forEach(c=>c.onclick=()=>{
     const f=state.filter, k=c.dataset.k, v=c.dataset.v;
     if(k==='who') f.who=v;
@@ -338,7 +382,7 @@ function renderHome(){
   if(cf) cf.onclick=()=>{state.filter={who:'all',seated:false,energy:'all'};saveFilter();renderHome();};
   app.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openGame(t.dataset.game));
   document.getElementById('surprise').onclick=()=>{
-    const pool=list.length?list.map(x=>x.g):GAMES;
+    const pool=list.length?list.map(x=>x.g):GAMES.filter(deckVisible);
     const g=pool[Math.floor(Math.random()*pool.length)];
     openGame(g.id);
   };
@@ -448,6 +492,7 @@ function openGame(id){
   state.order=dealOrder();
   state.pos=0;
   state.revealed=false;
+  state.counted=false;
   const start=()=>renderGame(g);
   if(!state.seenRules.has(id)){
     state.seenRules.add(id);
@@ -485,6 +530,7 @@ function renderGame(g){
 }
 
 function nav(g,dir){
+  if(dir>0 && !state.counted){ state.counted=true; countPlay(g.id); }
   if(dir>0 && state.pos>=deckLen()-1 && !isDone()){ renderDone(g); return; }
   if(isDone() && dir>0){ // shuffle & restart
     state.order=dealOrder(); state.pos=0; state.revealed=false;
