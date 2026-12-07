@@ -45,6 +45,7 @@ Each game is one object in the `GAMES` array. Required fields:
   // Optional:
   plabel: 'FOR THE GROWN-UP', // overrides the helper-line label (e.g. 'FOR YOU TWO' for Date Night)
   pDefault: 'Fallback helper text used when a card has no own `p`',
+  ordered: true,             // cards are a sequence (awards, rose-thorn-bud): deal in order, no shuffle
   artSize: 'small',           // render `art` smaller so the words lead (Word Charades). Cards without a matching icon just omit `art` and `e`
 }
 ```

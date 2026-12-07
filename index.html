@@ -364,7 +364,13 @@ function topTen(list){
     (playsOf(b.g.id)-playsOf(a.g.id))||(seed(a.g.id)-seed(b.g.id))||(b.g.cards.length-a.g.cards.length)
   ).slice(0,10);
 }
-function dealOrder(){ return shuffle(state.idx.length).map(i=>state.idx[i]); }
+/* ordered:true on a deck (2026-12-07) = its cards are a sequence (awards,
+   a rose-thorn-bud check-in, a day built hour by hour): deal them in order. */
+function dealOrder(){
+  const g=byId(state.gameId);
+  if(g&&g.ordered) return [...state.idx];
+  return shuffle(state.idx.length).map(i=>state.idx[i]);
+}
 const deckLen=()=>state.order.length;
 
 /* ── Home ── */
@@ -723,7 +729,7 @@ function updateCtrls(g){
   if(!c) return;
   if(done){
     c.textContent='Deck complete!';
-    nb.textContent='\ud83d\udd00 Shuffle & deal again';
+    nb.textContent=byId(state.gameId)&&byId(state.gameId).ordered?'\u21a9\ufe0f Start again':'\ud83d\udd00 Shuffle & deal again';
     pb.disabled=false;
   } else {
     c.textContent=`Card ${state.pos+1} of ${deckLen()}`;
