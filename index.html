@@ -81,6 +81,14 @@
 
   /* ── Home ─────────────────────────────── */
   .home-head{text-align:center;padding:10px 0 4px}
+  .chip.searchbtn{padding:9px 10px}
+  .chips.whorow{gap:6px}
+  #homelist{display:flex;flex-direction:column}
+  .searchrow{display:flex;gap:8px;margin:12px 0 0}
+  .searchrow input{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:11px 18px;outline:none;-webkit-user-select:text;user-select:text}
+  .searchrow input:focus{border-color:var(--ink)}
+  .searchx{flex:none;width:46px;border:2px solid var(--line);background:var(--card);color:var(--ink-soft);border-radius:50%;font:inherit;font-size:16px;font-weight:900;cursor:pointer}
+  .chips.tabs.dim{opacity:.4}
   .home-head h1{font-size:34px;font-weight:900;letter-spacing:-.5px}
   .home-head h1 .cards{display:inline-block;transform:rotate(-8deg);margin-right:6px}
   .home-head p{color:var(--ink-soft);font-size:15px;font-weight:600;margin-top:4px}
@@ -276,7 +284,7 @@
 /* ════════════════ ENGINE ════════════════ */
 const app = document.getElementById('app');
 const state = {
-  filter:loadFilter(), tab:'top', gameId:null, idx:[], order:[], pos:0, revealed:false, counted:false,
+  filter:loadFilter(), tab:'top', search:'', searchOpen:false, gameId:null, idx:[], order:[], pos:0, revealed:false, counted:false,
   seenRules:new Set(), wake:false, wakeLock:null,
   familyUnlocked:!!(window.familyState&&window.familyState.fromCache),
 };
@@ -360,28 +368,37 @@ function dealOrder(){ return shuffle(state.idx.length).map(i=>state.idx[i]); }
 const deckLen=()=>state.order.length;
 
 /* ── Home ── */
-function renderHome(){
-  state.gameId=null;
-  let list = GAMES.filter(g=>deckVisible(g)&&inTab(g)).map(g=>({g,n:matchIdx(g).length})).filter(x=>x.n>0);
-  if(state.tab==='top') list=topTen(list);
-  const totalCards = GAMES.reduce((n,g)=>n+g.cards.length,0);
-  app.innerHTML = `
-    <div class="home-head">
-      <h1><span class="cards">🎴</span>While We Wait</h1>
-      <p>${GAMES.length} pocket games \u00b7 ${totalCards} cards \u00b7 zero screens for them, one for you</p>
-    </div>
-    <div class="chips tabs">
-      ${TABS.map(([v,l])=>`<button class="chip tab ${state.tab===v?'on':''}" data-tab="${v}">${l}</button>`).join('')}
-    </div>
-    <div class="chips">
-      ${chip('who','all','All')}${chip('who','kids','🧒 Kids')}${chip('who','grownups','🥂 Grown-ups')}
-    </div>
-    <div class="chips">
-      ${chip('seated',true,'🪑 Seated')}${chip('energy','calm','🧘 Calm')}${chip('energy','active','⚡ Active')}
-    </div>
-    <div class="chips-end"></div>
+/* Search (2026-12-07): a 🔍 in the header opens a text box. While there's
+   text, it looks across ALL games (the tab is ignored; you're after a specific
+   game), matching every word against the game's name. The chips still apply,
+   and the empty state offers to clear them. Typing re-renders only the list,
+   so the box keeps focus. */
+const norm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ');
+function searchMatches(g){
+  const words=norm(state.search).split(' ').filter(Boolean);
+  const hay=norm(g.name+' '+g.id.replace(/-/g,' '));
+  return words.every(w=>hay.includes(w));
+}
+function homeList(){
+  const searching=!!state.search.trim();
+  let list = GAMES.filter(g=>deckVisible(g)&&(searching?searchMatches(g):inTab(g)))
+    .map(g=>({g,n:matchIdx(g).length})).filter(x=>x.n>0);
+  if(!searching && state.tab==='top') list=topTen(list);
+  return list;
+}
+function listHTML(list){
+  const searching=!!state.search.trim();
+  const filtered=state.filter.who!=='all'||state.filter.seated||state.filter.energy!=='all';
+  // A grown-up deck behind the Grown-ups chip: say where it is, don't pretend it's missing.
+  const gatedHit=searching&&state.filter.who!=='grownups'&&GAMES.some(g=>g.gated&&searchMatches(g));
+  const empty=gatedHit
+    ? `That one\u2019s a grown-ups game.<br><button class="chip" id="showgrown">🥂 Show grown-ups games</button>`
+    : searching
+    ? `No game called \u201c${state.search.replace(/[<&"]/g,'')}\u201d${filtered?' with these filters':''}.${filtered?'<br><button class="chip" id="clearf">Clear filters</button>':''}`
+    : 'No games here match all of these filters.<br><button class="chip" id="clearf">Clear filters</button>';
+  return `
     ${list.length?`<button class="surprise" id="surprise">🎲 Deal me a random game</button>`:''}
-    ${list.length?'':`<div class="empty">No games here match all of these filters.<br><button class="chip" id="clearf">Clear filters</button></div>`}
+    ${list.length?'':`<div class="empty">${empty}</div>`}
     <div class="grid">
       ${list.map(({g,n})=>`
         <button class="tile" style="--hue:${g.hue}" data-game="${g.id}">
@@ -393,14 +410,61 @@ function renderHome(){
             <span class="tcount">${n===g.cards.length?`${n} cards`:`${n} of ${g.cards.length}`}${playsOf(g.id)?` \u00b7 \u25b6${playsOf(g.id)}`:''}</span>
           </span>
         </button>`).join('')}
+    </div>`;
+}
+function bindList(list){
+  const cf=document.getElementById('clearf');
+  if(cf) cf.onclick=()=>{state.filter={who:'all',seated:false,energy:'all'};saveFilter();renderHome();};
+  const sg=document.getElementById('showgrown');
+  if(sg) sg.onclick=()=>{state.filter.who='grownups';saveFilter();renderHome();};
+  app.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openGame(t.dataset.game));
+  // Random game = one of the games on screen: same tab (or search) and
+  // filters, and openGame deals only that game's matching cards.
+  const sb=document.getElementById('surprise');
+  if(sb) sb.onclick=()=>{
+    const g=list[Math.floor(Math.random()*list.length)].g;
+    openGame(g.id);
+  };
+}
+function refreshList(){
+  const list=homeList();
+  document.getElementById('homelist').innerHTML=listHTML(list);
+  app.querySelector('.chips.tabs').classList.toggle('dim',!!state.search.trim());
+  bindList(list);
+}
+function renderHome(){
+  state.gameId=null;
+  const list=homeList();
+  const totalCards = GAMES.reduce((n,g)=>n+g.cards.length,0);
+  const searching=!!state.search.trim();
+  app.innerHTML = `
+    <div class="home-head">
+      <h1><span class="cards">🎴</span>While We Wait</h1>
+      <p>${GAMES.length} pocket games \u00b7 ${totalCards} cards \u00b7 zero screens for them, one for you</p>
     </div>
+    ${state.searchOpen?`<div class="searchrow">
+      <input id="searchbox" type="text" placeholder="Find a game by name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${state.search.replace(/[<&"]/g,'')}">
+      <button class="searchx" id="searchx" aria-label="Close search">\u2715</button>
+    </div>`:''}
+    <div class="chips tabs ${searching?'dim':''}">
+      ${TABS.map(([v,l])=>`<button class="chip tab ${state.tab===v?'on':''}" data-tab="${v}">${l}</button>`).join('')}
+    </div>
+    <div class="chips whorow">
+      ${chip('who','all','All')}${chip('who','kids','🧒 Kids')}${chip('who','grownups','🥂 Grown-ups')}<button class="chip searchbtn ${state.searchOpen?'on':''}" id="searchbtn" aria-label="Search games">🔍</button>
+    </div>
+    <div class="chips">
+      ${chip('seated',true,'🪑 Seated')}${chip('energy','calm','🧘 Calm')}${chip('energy','active','⚡ Active')}
+    </div>
+    <div class="chips-end"></div>
+    <div id="homelist">${listHTML(list)}</div>
     <div class="home-foot">
       <button class="wake ${state.wake?'on':''}" id="wakebtn">${state.wake?'☕ Screen staying awake':'🌙 Keep screen awake'}</button>
       <button class="wake ${state.familyUnlocked?'on':''}" id="familybtn">${familyLabel()}</button>
       <button class="wake" id="updatebtn">🔄 Check for updates</button>
       <span class="credit">Works offline \u00b7 no internet needed once loaded</span>
     </div>`;
-  app.querySelectorAll('.chip[data-tab]').forEach(c=>c.onclick=()=>{ state.tab=c.dataset.tab; renderHome(); });
+  // Tapping a tab ends a search: the tab is what you asked for.
+  app.querySelectorAll('.chip[data-tab]').forEach(c=>c.onclick=()=>{ state.tab=c.dataset.tab; state.search=''; renderHome(); });
   app.querySelectorAll('.chip[data-k]').forEach(c=>c.onclick=()=>{
     const f=state.filter, k=c.dataset.k, v=c.dataset.v;
     if(k==='who') f.who=v;
@@ -408,16 +472,19 @@ function renderHome(){
     else if(k==='energy') f.energy=(f.energy===v?'all':v);
     saveFilter(); renderHome();
   });
-  const cf=document.getElementById('clearf');
-  if(cf) cf.onclick=()=>{state.filter={who:'all',seated:false,energy:'all'};saveFilter();renderHome();};
-  app.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openGame(t.dataset.game));
-  // Random game = one of the games on screen: same tab and filters, and
-  // openGame deals only that game's matching cards.
-  const sb=document.getElementById('surprise');
-  if(sb) sb.onclick=()=>{
-    const g=list[Math.floor(Math.random()*list.length)].g;
-    openGame(g.id);
+  document.getElementById('searchbtn').onclick=()=>{
+    state.searchOpen=!state.searchOpen;
+    if(!state.searchOpen) state.search='';
+    renderHome();
+    if(state.searchOpen) document.getElementById('searchbox').focus();
   };
+  const box=document.getElementById('searchbox');
+  if(box){
+    box.oninput=()=>{ state.search=box.value; refreshList(); };
+    box.onkeydown=e=>{ if(e.key==='Escape'){ state.searchOpen=false; state.search=''; renderHome(); } else if(e.key==='Enter') box.blur(); };
+    document.getElementById('searchx').onclick=()=>{ state.searchOpen=false; state.search=''; renderHome(); };
+  }
+  bindList(list);
   document.getElementById('wakebtn').onclick=toggleWake;
   document.getElementById('familybtn').onclick=handleFamilyBtn;
   document.getElementById('updatebtn').onclick=e=>checkForUpdates(e.currentTarget);

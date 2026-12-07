@@ -95,6 +95,8 @@ A tab row above the chips: **⭐ Top 10** (default on every launch) · **Road tr
 - **Road trip** = ids starting `rt-`, the purchased `road-trip` deck, and any deck holding a card whose `from` starts with `rt-` (folded road-trip cards).
 - **Improv** = `IMPROV_IDS` in `index.html`.
 
+**Search:** the 🔍 chip at the end of the Kids / Grown-ups row opens a text box. While it has text, it looks across all games (the tab is ignored and dims), matching every typed word against the game's name and id, accents ignored. The chips still apply. A grown-ups game hidden by `gated` gets a "Show grown-ups games" button rather than "no game". Typing re-renders only `#homelist`, so the box keeps focus.
+
 ### Service Worker Strategy
 
 **Stale-while-revalidate with update toast:**
