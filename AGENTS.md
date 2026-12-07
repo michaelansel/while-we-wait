@@ -144,6 +144,8 @@ Whenever the private pool changes, refresh `projects/wait-games-requests/family-
 ### Changing app UI/behavior
 Edit `index.html`. The engine code starts at the `/* ENGINE */` comment.
 
+**Dark mode** follows the system theme (`prefers-color-scheme`). Colours are CSS variables in `:root` with a dark set right after it; the few rule overrides are in the last `@media (prefers-color-scheme:dark)` block at the end of the `<style>`. Use the variables, not literal colours: `--on-ink` for text on an ink-filled button, `--tint` for what a deck's `--hue` is mixed into. OpenMoji `art` sits on a light plate in dark mode because its black outlines vanish on a dark card.
+
 ### After any change
 If you added a new file that needs to work offline, add it to the `ASSETS` array in `sw.js` and bump the `CACHE` version.
 

@@ -21,7 +21,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>While We Wait</title>
 <meta name="description" content="Pocket games for little kids stuck in line. Works offline.">
-<meta name="theme-color" content="#FFF8ED">
+<meta name="theme-color" content="#FFF8ED" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1726" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -40,6 +41,24 @@
     --radius:26px;
     --calm:#4CC9F0;
     --active:#FF6B6B;
+    --on-ink:#FFFFFF;      /* text on ink-filled buttons */
+    --tint:#FFFFFF;        /* what a deck's --hue is mixed into for tinted panels */
+    --plate:transparent;   /* behind OpenMoji art */
+    color-scheme:light dark;
+  }
+  /* Dark mode follows the system theme (2026-12-07). */
+  @media (prefers-color-scheme:dark){
+    :root{
+      --paper:#1B1726;
+      --ink:#F3EEFF;
+      --ink-soft:#AAA2C6;
+      --card:#272138;
+      --line:#3B3452;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+      --on-ink:#1B1726;
+      --tint:#272138;
+      --plate:#FFF8ED;     /* OpenMoji's black outlines vanish on a dark card */
+    }
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -80,7 +99,7 @@
     cursor:pointer;transition:transform .12s;
   }
   .chip:active{transform:scale(.94)}
-  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .tile{
     position:relative;border:none;border-radius:var(--radius);cursor:pointer;
@@ -151,8 +170,8 @@
   .ckid.smallart .ck{font-size:clamp(28px,8.4vw,40px);max-width:16ch}
   .ck{font-size:clamp(24px,6.4vw,32px);font-weight:900;letter-spacing:-.4px;line-height:1.2;max-width:22ch}
   .cparent{
-    background:color-mix(in srgb,var(--hue) 12%,#fff);
-    border-top:2px dashed color-mix(in srgb,var(--hue) 40%,#fff);
+    background:color-mix(in srgb,var(--hue) 12%,var(--tint));
+    border-top:2px dashed color-mix(in srgb,var(--hue) 40%,var(--tint));
     padding:16px 20px calc(16px);font-size:15.5px;line-height:1.45;font-weight:600;color:var(--ink);
   }
   .cparent .plabel{display:block;font-size:11px;font-weight:900;letter-spacing:1px;color:color-mix(in srgb,var(--hue) 70%,var(--ink));margin-bottom:4px}
@@ -161,7 +180,7 @@
 
   /* choice cards */
   .choice{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:22px 20px}
-  .copt{display:flex;align-items:center;gap:16px;background:color-mix(in srgb,var(--hue) 9%,#fff);border:2px solid color-mix(in srgb,var(--hue) 30%,#fff);border-radius:20px;padding:14px 16px}
+  .copt{display:flex;align-items:center;gap:16px;background:color-mix(in srgb,var(--hue) 9%,var(--tint));border:2px solid color-mix(in srgb,var(--hue) 30%,var(--tint));border-radius:20px;padding:14px 16px}
   .copt .oe{font-size:52px;line-height:1}
   .copt .ot{font-size:19px;font-weight:800;line-height:1.25}
   .cor{text-align:center;font-size:15px;font-weight:900;color:var(--ink-soft);letter-spacing:2px}
@@ -190,7 +209,7 @@
   .prevbtn:active:not(:disabled){transform:scale(.94)}
   .nextbtn{
     flex:1;border:none;border-radius:20px;cursor:pointer;padding:17px;
-    font:inherit;font-size:18px;font-weight:900;color:#fff;background:var(--ink);
+    font:inherit;font-size:18px;font-weight:900;color:var(--on-ink);background:var(--ink);
     box-shadow:var(--shadow);transition:transform .12s;
   }
   .nextbtn:active{transform:scale(.97)}
@@ -232,6 +251,17 @@
   .hidden{display:none!important}
   @media (prefers-reduced-motion:reduce){
     *{animation:none!important;transition:none!important}
+  }
+  /* Dark mode: rule overrides (the colours are in :root above). Kept last so they win. */
+  @media (prefers-color-scheme:dark){
+    .badge.seated{background:#3B3452;color:#D6CCF5}
+    .wake.on{border-color:#C9A227;background:#3A3220;color:#FFD966}
+    .cparent.trick{background:#3E2330}
+    .cparent.trick .plabel{color:#FF8FA0}
+    .cparent .plabel{color:color-mix(in srgb,var(--hue) 70%,white)}
+    .ce.art svg{background:var(--plate);border-radius:24px;padding:10px}
+    .overlay{background:rgba(0,0,0,.6)}
+    #update-toast{border:1px solid #4A4263}
   }
 </style>
 </head>
