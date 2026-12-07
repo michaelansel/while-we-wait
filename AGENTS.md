@@ -129,7 +129,7 @@ Every card's emoji (`e`, `a[0]`/`b[0]`) or OpenMoji `art` must show what the car
 - Testing gotcha: a reused browser profile serves the *previous* build from the service worker (you'll see the "New version available" toast). Use a fresh profile or private window.
 
 ### Public or private
-Public unless there's a reason to keep it private (Michael, 2026-12-07). Reasons: family names or places, couple/intimacy decks, purchased content. Kirstie's name-free road-trip games are public; the ones naming family, and her grown-up decks, are private.
+Share it publicly unless there's a reason to keep it private (Michael, 2026-12-07). Private cards and decks are fine when there's a reason (family names or places, couple/intimacy decks, purchased content); just don't make something private that could be shared with others. Kirstie's name-free road-trip games are public; the ones naming family, and her grown-up decks, are private.
 
 ### Incremental update from Kirstie's requests
 Kirstie asks for games in the brain (brain-mcp), in the project folder `projects/wait-games-requests/`. Her working note is `requests.md`. Work in small steps; pushing early is fine, because the set gets revised as she reviews it.
