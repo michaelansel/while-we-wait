@@ -118,7 +118,7 @@
   .badge.active{background:var(--active)}
   .tcount{font-size:12px;font-weight:700;color:var(--ink-soft)}
   .surprise{
-    margin-top:16px;border:none;border-radius:var(--radius);cursor:pointer;
+    margin:0 0 14px;border:none;border-radius:var(--radius);cursor:pointer;
     padding:18px;font:inherit;font-size:18px;font-weight:900;color:#fff;
     background:linear-gradient(120deg,#5271FF,#9B5DE5,#F15BB5);
     box-shadow:var(--shadow);transition:transform .12s;
@@ -380,6 +380,7 @@ function renderHome(){
       ${chip('seated',true,'🪑 Seated')}${chip('energy','calm','🧘 Calm')}${chip('energy','active','⚡ Active')}
     </div>
     <div class="chips-end"></div>
+    ${list.length?`<button class="surprise" id="surprise">🎲 Deal me a random game</button>`:''}
     ${list.length?'':`<div class="empty">No games here match all of these filters.<br><button class="chip" id="clearf">Clear filters</button></div>`}
     <div class="grid">
       ${list.map(({g,n})=>`
@@ -393,7 +394,6 @@ function renderHome(){
           </span>
         </button>`).join('')}
     </div>
-    <button class="surprise" id="surprise">🎲 Deal me a random game</button>
     <div class="home-foot">
       <button class="wake ${state.wake?'on':''}" id="wakebtn">${state.wake?'☕ Screen staying awake':'🌙 Keep screen awake'}</button>
       <button class="wake ${state.familyUnlocked?'on':''}" id="familybtn">${familyLabel()}</button>
@@ -411,9 +411,11 @@ function renderHome(){
   const cf=document.getElementById('clearf');
   if(cf) cf.onclick=()=>{state.filter={who:'all',seated:false,energy:'all'};saveFilter();renderHome();};
   app.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openGame(t.dataset.game));
-  document.getElementById('surprise').onclick=()=>{
-    const pool=list.length?list.map(x=>x.g):GAMES.filter(deckVisible);
-    const g=pool[Math.floor(Math.random()*pool.length)];
+  // Random game = one of the games on screen: same tab and filters, and
+  // openGame deals only that game's matching cards.
+  const sb=document.getElementById('surprise');
+  if(sb) sb.onclick=()=>{
+    const g=list[Math.floor(Math.random()*list.length)].g;
     openGame(g.id);
   };
   document.getElementById('wakebtn').onclick=toggleWake;
