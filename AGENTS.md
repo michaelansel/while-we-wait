@@ -181,6 +181,8 @@ The script lives at `/home/exedev/bin/deploy-while-we-wait.sh` (outside the web 
 
 No fileserver restart is needed — busybox httpd reads from disk per request.
 
+**Compression (since 2026-12-07):** BusyBox httpd never compresses on the fly, so both deploy scripts write a precompressed `FILE.gz` (`gzip -9 -n`, same mtime as the source) next to every .html/.js/.css/.json/.webmanifest/.svg on each deploy, rollback and no-op run. BusyBox serves the `.gz` to clients that send `Accept-Encoding: gzip`, and plain files to everyone else. The `.gz` files are in `.git/info/exclude`. ETag 304s work for both. A file edited by hand on the box keeps serving its old `.gz` until the next deploy, so always deploy through the script. A first load is about 283 KB compressed, down from 1.26 MB.
+
 ### What the deploy script does NOT do
 - **No cache bumping.** Content-only changes (new cards in `games.js`) are picked up by the SW's stale-while-revalidate handler automatically. Bumping `CACHE` is a developer concern, done in `sw.js` when the SW itself changes.
 - **No commit or push.** The deploy host is read-only with respect to the git remote. This avoids push races, credential requirements, and history churn.
